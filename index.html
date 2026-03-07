@@ -268,6 +268,7 @@
         }
 
         // PDF Generation via jsPDF
+        // PDF Generation via jsPDF
         function exportPDF() {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
@@ -293,8 +294,33 @@
                 head: [['Date', 'Loc/Room', 'Serial', 'Clean', 'Clear', 'Green', 'Notes']],
                 body: tableData,
                 styles: { fontSize: 9, cellPadding: 2 },
-                headStyles: { fillColor: [211, 47, 47] }
+                headStyles: { fillColor: [211, 47, 47] },
+                didDrawPage: function (data) {
+                    // This adds the page number to the bottom of every page
+                    const pageNumber = doc.internal.getNumberOfPages();
+                    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+                    doc.setFontSize(10);
+                    doc.text("Page " + pageNumber, data.settings.margin.left, pageHeight - 10);
+                }
             });
+
+            // Calculate where the table ended so we can place the signature block
+            let finalY = doc.lastAutoTable.finalY; 
+            const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+
+            // If the table ends too close to the bottom, add a new page for the signature
+            if (finalY + 40 > pageHeight) {
+                doc.addPage();
+                finalY = 20; // Reset Y to the top of the new page
+            } else {
+                finalY += 20; // Add some padding below the table
+            }
+
+            // Draw the signature and date lines
+            doc.setFontSize(12);
+            doc.text("Inspector Signature: _________________________________", 14, finalY + 10);
+            doc.test("Inspector Printed: _________________________________", 14, finalY + 10);
+            doc.text("Date: ____________________", 130, finalY + 10);
 
             doc.save("extinguisher_report_" + new Date().toISOString().split('T')[0] + ".pdf");
         }
