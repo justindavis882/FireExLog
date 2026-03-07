@@ -1,2 +1,2 @@
 # FireExLog
-A browser HTML5 app for fire extinguisher inspections in homes, offices, etc. Features include localStorage saving, JSON import/export, and PDF report generation. Disclaimer: This is a supplementary record-keeping tool. It does not replace official inspection tags, laws, or safety policies. Always consult local fire authorities for compliance.
+A lightweight, browser-based HTML5 app for logging routine fire extinguisher inspections in homes, offices, or businesses. Features include localStorage data saving, JSON import/export, and PDF report generation. Disclaimer: This tool is for supplementary record-keeping only. It does not supersede official inspection tags, laws, or safety policies. Always consult your local fire authorities for compliance requirements.
