@@ -24,6 +24,30 @@
         th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
         th { background: var(--primary); color: white; }
         .hidden { display: none; }
+        .header-container { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .header-container h1 { 
+            margin: 0; 
+        }
+        .stats-tray { 
+            display: flex; 
+            gap: 20px; 
+            margin-bottom: 0; /* overrides the default card margin */
+            padding: 10px 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .stat-item { 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+        }
+        #alertCount {
+            color: var(--primary); /* Makes the alert number red */
+        }
     </style>
 </head>
 <body>
@@ -191,6 +215,32 @@
         // Setup Date Default
         document.getElementById('date').valueAsDate = new Date();
         refreshUI();
+
+        function updateStats() {
+        // 1. Update Total Extinguishers
+        const total = appData.extinguishers.length;
+        document.getElementById('totalCount').textContent = total;
+    
+        // 2. Calculate Non-Compliant (Alerts)
+        let alerts = 0;
+        
+        appData.extinguishers.forEach(ext => {
+            // Find all inspections for this specific extinguisher
+            const extInspections = appData.inspections.filter(i => i.extId === ext.id);
+            
+            if (extInspections.length > 0) {
+                // Sort to ensure we are only checking the absolute newest inspection
+                const latest = extInspections.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+                
+                // If any criteria is a "No" on the latest inspection, it's non-compliant
+                if (latest.clean === 'No' || latest.clear === 'No' || latest.green === 'No') {
+                    alerts++;
+                }
+            }
+        });
+    
+        document.getElementById('alertCount').textContent = alerts;
+    }
 
         // Data Export/Import
         function exportJSON() {
