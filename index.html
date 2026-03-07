@@ -318,9 +318,9 @@
 
             // Draw the signature and date lines
             doc.setFontSize(12);
-            doc.text("Inspector Signature: _________________________________", 14, finalY + 10);
-            doc.text("Inspector Printed: _________________________________", 14, finalY + 10);
-            doc.text("Date: ____________________", 130, finalY + 10);
+            doc.text("Inspector Signature: ____________________________", 14, finalY + 10);
+            doc.text("Inspector Printed: ____________________________", 28, finalY + 10);
+            doc.text("Date: _______________", 130, finalY + 10);
 
             doc.save("extinguisher_report_" + new Date().toISOString().split('T')[0] + ".pdf");
         }
