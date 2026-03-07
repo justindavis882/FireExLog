@@ -28,7 +28,17 @@
 </head>
 <body>
 
-    <h1>Fire Extinguisher Inspector</h1>
+    <div class="header-container">
+        <h1>Fire Extinguisher Inspector</h1>
+        <div class="stats-tray card">
+            <div class="stat-item" title="Total Extinguishers">
+                🧯 <span id="totalCount">0</span>
+            </div>
+            <div class="stat-item" title="Non-Compliant (Requires Attention)">
+                ⚠️ <span id="alertCount">0</span>
+            </div>
+        </div>
+    </div>
 
     <div class="toolbar card">
         <button onclick="exportPDF()">Export PDF Record</button>
