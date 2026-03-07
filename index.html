@@ -184,7 +184,9 @@
 
         // Data Export/Import
         function exportJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const formattedJSON = JSON.stringify(appData, null, '\t'); 
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(formattedJSON);
+            
             const downloadAnchorNode = document.createElement('a');
             downloadAnchorNode.setAttribute("href", dataStr);
             downloadAnchorNode.setAttribute("download", "extinguisher_backup_" + new Date().toISOString().split('T')[0] + ".json");
