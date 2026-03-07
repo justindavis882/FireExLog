@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fire Extinguisher Inspector</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { --primary: #d32f2f; --bg: #f4f4f9; --text: #333; --border: #ccc; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); max-width: 900px; margin: 0 auto; padding: 20px; }
+        h1, h2, h3 { color: var(--primary); }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        form { display: grid; gap: 15px; grid-template-columns: 1fr 1fr; }
+        .full-width { grid-column: span 2; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; }
+        input[type="text"], input[type="date"], select, textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; box-sizing: border-box; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; }
+        .checkbox-group input { width: auto; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #b71c1c; }
+        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
+        th { background: var(--primary); color: white; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Fire Extinguisher Inspector</h1>
+
+    <div class="toolbar card">
+        <button onclick="exportPDF()">Export PDF Record</button>
+        <button onclick="exportJSON()">Export JSON Backup</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
+        <button onclick="document.getElementById('importFile').click()" style="background: #555;">Import JSON Backup</button>
+    </div>
+
+    <div class="card">
+        <h2>1. Register New Extinguisher</h2>
+        <form id="extinguisherForm">
+            <div><label>Location (Building/Area)</label><input type="text" id="loc" required></div>
+            <div><label>Room</label><input type="text" id="room" required></div>
+            <div class="full-width"><label>Address</label><input type="text" id="address" required></div>
+            <div><label>Make</label><input type="text" id="make" required></div>
+            <div><label>Model</label><input type="text" id="model" required></div>
+            <div class="full-width"><label>Serial Number</label><input type="text" id="serial" required></div>
+            <button type="submit" class="full-width">Save Extinguisher</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>2. Log Monthly Inspection</h2>
+        <form id="inspectionForm">
+            <div class="full-width">
+                <label>Select Extinguisher</label>
+                <select id="extinguisherSelect" required></select>
+            </div>
+            <div class="full-width"><label>Date Inspected</label><input type="date" id="date" required></div>
+            
+            <div class="full-width checkbox-group">
+                <input type="checkbox" id="clean">
+                <label for="clean"><strong>Clean?</strong> (No damage, label intact, harness is fine)</label>
+            </div>
+            <div class="full-width checkbox-group">
+                <input type="checkbox" id="clear">
+                <label for="clear"><strong>Clear?</strong> (No junk around, easy access, clip not freely open)</label>
+            </div>
+            <div class="full-width checkbox-group">
+                <input type="checkbox" id="green">
+                <label for="green"><strong>Green?</strong> (In safe zone for use)</label>
+            </div>
+
+            <div class="full-width">
+                <label>Notes (Recharge, exchange, or issues)</label>
+                <textarea id="notes" rows="2"></textarea>
+            </div>
+
+            <button type="submit" class="full-width">Save Inspection</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Inspection History</h2>
+        <div style="overflow-x: auto;">
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Location/Room</th>
+                        <th>Serial #</th>
+                        <th>Clean</th>
+                        <th>Clear</th>
+                        <th>Green</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let appData = JSON.parse(localStorage.getItem('fireApp')) || { extinguishers: [], inspections: [] };
+
+        function saveData() {
+            localStorage.setItem('fireApp', JSON.stringify(appData));
+            refreshUI();
+        }
+
+        // Extinguisher Logic
+        document.getElementById('extinguisherForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newExt = {
+                id: Date.now().toString(),
+                loc: document.getElementById('loc').value,
+                room: document.getElementById('room').value,
+                address: document.getElementById('address').value,
+                make: document.getElementById('make').value,
+                model: document.getElementById('model').value,
+                serial: document.getElementById('serial').value
+            };
+            appData.extinguishers.push(newExt);
+            saveData();
+            this.reset();
+            alert('Extinguisher added successfully!');
+        });
+
+        // Inspection Logic
+        document.getElementById('inspectionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newInsp = {
+                id: Date.now().toString(),
+                extId: document.getElementById('extinguisherSelect').value,
+                date: document.getElementById('date').value,
+                clean: document.getElementById('clean').checked ? 'Yes' : 'No',
+                clear: document.getElementById('clear').checked ? 'Yes' : 'No',
+                green: document.getElementById('green').checked ? 'Yes' : 'No',
+                notes: document.getElementById('notes').value
+            };
+            appData.inspections.push(newInsp);
+            // Sort inspections newest first
+            appData.inspections.sort((a, b) => new Date(b.date) - new Date(a.date));
+            saveData();
+            this.reset();
+            document.getElementById('date').valueAsDate = new Date();
+            alert('Inspection logged successfully!');
+        });
+
+        // UI Refresh
+        function refreshUI() {
+            const select = document.getElementById('extinguisherSelect');
+            select.innerHTML = '<option value="">-- Choose Extinguisher --</option>';
+            appData.extinguishers.forEach(ext => {
+                let opt = document.createElement('option');
+                opt.value = ext.id;
+                opt.textContent = `${ext.loc} - ${ext.room} (SN: ${ext.serial})`;
+                select.appendChild(opt);
+            });
+
+            const tbody = document.querySelector('#historyTable tbody');
+            tbody.innerHTML = '';
+            appData.inspections.forEach(insp => {
+                const ext = appData.extinguishers.find(e => e.id === insp.extId) || {};
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${insp.date}</td>
+                    <td>${ext.loc || 'N/A'} - ${ext.room || 'N/A'}</td>
+                    <td>${ext.serial || 'N/A'}</td>
+                    <td>${insp.clean}</td>
+                    <td>${insp.clear}</td>
+                    <td>${insp.green}</td>
+                    <td>${insp.notes || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Setup Date Default
+        document.getElementById('date').valueAsDate = new Date();
+        refreshUI();
+
+        // Data Export/Import
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "extinguisher_backup_" + new Date().toISOString().split('T')[0] + ".json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (importedData.extinguishers && importedData.inspections) {
+                        appData = importedData;
+                        saveData();
+                        alert('Data imported successfully!');
+                    } else {
+                        alert('Invalid JSON structure.');
+                    }
+                } catch (err) {
+                    alert('Error parsing JSON.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // PDF Generation via jsPDF
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.text("Fire Extinguisher Inspection History", 14, 20);
+            
+            const tableData = appData.inspections.map(insp => {
+                const ext = appData.extinguishers.find(e => e.id === insp.extId) || {};
+                return [
+                    insp.date,
+                    `${ext.loc || 'N/A'}\n${ext.room || 'N/A'}`,
+                    ext.serial || 'N/A',
+                    insp.clean,
+                    insp.clear,
+                    insp.green,
+                    insp.notes || ''
+                ];
+            });
+
+            doc.autoTable({
+                startY: 30,
+                head: [['Date', 'Loc/Room', 'Serial', 'Clean', 'Clear', 'Green', 'Notes']],
+                body: tableData,
+                styles: { fontSize: 9, cellPadding: 2 },
+                headStyles: { fillColor: [211, 47, 47] }
+            });
+
+            doc.save("extinguisher_report_" + new Date().toISOString().split('T')[0] + ".pdf");
+        }
+    </script>
+</body>
+</html>
