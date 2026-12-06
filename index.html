@@ -3,247 +3,773 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fire Extinguisher Inspector</title>
+    <title>FireExLog — Fire Extinguisher Inspector</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        :root { --primary: #d32f2f; --bg: #f4f4f9; --text: #333; --border: #ccc; }
-        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); max-width: 900px; margin: 0 auto; padding: 20px; }
-        
-        /* Header & Dashboard Styles */
-        .header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .header-container h1 { margin: 0; color: var(--primary); font-size: 1.8em; }
-        .stats-tray { display: flex; gap: 20px; margin-bottom: 0; padding: 10px 20px; font-size: 1.2em; font-weight: bold; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .stat-item { display: flex; align-items: center; gap: 8px; }
-        #alertCount { color: var(--primary); }
+        :root {
+            --primary: #d32f2f;
+            --primary-dark: #b71c1c;
+            --ok: #2e7d32;
+            --warn: #ed6c02;
+            --bg: #f4f4f9;
+            --card: #ffffff;
+            --text: #222222;
+            --muted: #666666;
+            --border: #d0d0d8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            max-width: 1050px;
+            margin: 0 auto;
+            padding: 20px;
+        }
 
-        /* General Layout Styles */
+        /* Header & KPI Tray */
+        .header-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .header-container h1 { margin: 0; color: var(--primary); font-size: 1.75rem; }
+        .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+        .stats-tray {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 12px 18px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            background: var(--card);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .stat-item { display: flex; align-items: center; gap: 6px; }
+        .stat-ok { color: var(--ok); }
+        .stat-warn { color: var(--warn); }
+        .stat-alert { color: var(--primary); }
+
+        /* Navigation Tabs */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .tab-btn {
+            background: #e0e0e6;
+            color: #333;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Cards & Forms */
         h2, h3 { color: var(--primary); margin-top: 0; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        form { display: grid; gap: 15px; grid-template-columns: 1fr 1fr; }
+        .card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        .grid-form {
+            display: grid;
+            gap: 14px;
+            grid-template-columns: repeat(2, 1fr);
+        }
+        @media (max-width: 650px) {
+            .grid-form { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1 !important; }
+        }
         .full-width { grid-column: span 2; }
-        label { font-weight: bold; display: block; margin-bottom: 5px; }
-        input[type="text"], input[type="date"], select, textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; box-sizing: border-box; }
-        .checkbox-group { display: flex; align-items: center; gap: 10px; }
-        .checkbox-group input { width: auto; }
-        button { background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 16px; transition: background 0.2s; }
-        button:hover { background: #b71c1c; }
-        .toolbar { display: flex; gap: 10px; margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
+        label { font-weight: 600; display: block; margin-bottom: 4px; font-size: 0.9rem; }
+        input[type="text"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 0.95rem;
+        }
+        .checkbox-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fafafa;
+            cursor: pointer;
+        }
+        .checkbox-card input { width: 18px; height: 18px; accent-color: var(--ok); }
+
+        /* Buttons & Toolbars */
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+        button:hover { background: var(--primary-dark); }
+        .btn-ok { background: var(--ok); }
+        .btn-ok:hover { background: #1b5e20; }
+        .btn-secondary { background: #555; }
+        .btn-secondary:hover { background: #333; }
+        .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        /* Badges & Tables */
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .badge-pass { background: #e8f5e9; color: var(--ok); }
+        .badge-fail { background: #ffebee; color: var(--primary); }
+        .badge-due { background: #fff3e0; color: var(--warn); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; }
         th { background: var(--primary); color: white; }
-        .hidden { display: none; }
+        tr:nth-child(even) { background: #fafafa; }
+        .hidden { display: none !important; }
+
+        /* Printable QR Tags */
+        .tag-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 12px;
+        }
+        .asset-tag {
+            border: 2px solid #222;
+            border-radius: 6px;
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: white;
+            page-break-inside: avoid;
+        }
+        .asset-tag-info { font-size: 0.8rem; line-height: 1.35; }
+        .asset-tag-info strong { font-size: 0.92rem; display: block; color: var(--primary); }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printTagArea, #printTagArea * { visibility: visible; }
+            #printTagArea { position: absolute; left: 0; top: 0; width: 100%; }
+        }
     </style>
 </head>
 <body>
 
     <div class="header-container">
-        <h1>Fire Extinguisher Inspector</h1>
+        <div>
+            <h1>FireExLog Inspector</h1>
+            <p class="subtitle">NFPA 10 Monthly Inspection & Asset Compliance Tracker</p>
+        </div>
         <div class="stats-tray">
-            <div class="stat-item" title="Total Extinguishers">
-                🧯 <span id="totalCount">0</span>
+            <div class="stat-item" title="Total Registered Extinguishers">
+                🧯 Total: <span id="totalCount">0</span>
             </div>
-            <div class="stat-item" title="Non-Compliant (Requires Attention)">
-                ⚠️ <span id="alertCount">0</span>
+            <div class="stat-item stat-ok" title="Inspected & Compliant This Month">
+                ✅ Current: <span id="currentCount">0</span>
+            </div>
+            <div class="stat-item stat-warn" title="Not Yet Inspected This Month">
+                ⏳ Due: <span id="dueCount">0</span>
+            </div>
+            <div class="stat-item stat-alert" title="Failed Last Inspection">
+                ⚠️ Alerts: <span id="alertCount">0</span>
             </div>
         </div>
     </div>
 
+    <!-- Top Export & Filter Toolbar -->
     <div class="toolbar card">
-        <button onclick="exportPDF()">Export PDF Record</button>
-        <button onclick="exportJSON()">Export JSON Backup</button>
-        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
-        <button onclick="document.getElementById('importFile').click()" style="background: #555;">Import JSON Backup</button>
-    </div>
-
-    <div class="card">
-        <h2>1. Register New Extinguisher</h2>
-        <form id="extinguisherForm">
-            <div><label>Location (Building/Area)</label><input type="text" id="loc" required></div>
-            <div><label>Room</label><input type="text" id="room" required></div>
-            <div class="full-width"><label>Address</label><input type="text" id="address" required></div>
-            <div><label>Make</label><input type="text" id="make" required></div>
-            <div><label>Model</label><input type="text" id="model" required></div>
-            <div class="full-width"><label>Serial Number</label><input type="text" id="serial" required></div>
-            <button type="submit" class="full-width">Save Extinguisher</button>
-        </form>
-    </div>
-
-    <div class="card">
-        <h2>2. Log Monthly Inspection</h2>
-        <form id="inspectionForm">
-            <div class="full-width">
-                <label>Select Extinguisher</label>
-                <select id="extinguisherSelect" required></select>
-            </div>
-            <div class="full-width"><label>Date Inspected</label><input type="date" id="date" required></div>
-            
-            <div class="full-width checkbox-group">
-                <input type="checkbox" id="clean">
-                <label for="clean"><strong>Clean?</strong> (No damage, label intact, harness is fine)</label>
-            </div>
-            <div class="full-width checkbox-group">
-                <input type="checkbox" id="clear">
-                <label for="clear"><strong>Clear?</strong> (No junk around, easy access, clip not freely open)</label>
-            </div>
-            <div class="full-width checkbox-group">
-                <input type="checkbox" id="green">
-                <label for="green"><strong>Green?</strong> (In safe zone for use)</label>
-            </div>
-
-            <div class="full-width">
-                <label>Notes (Recharge, exchange, or issues)</label>
-                <textarea id="notes" rows="2"></textarea>
-            </div>
-
-            <button type="submit" class="full-width">Save Inspection</button>
-        </form>
-    </div>
-
-    <div class="card">
-        <h2>Inspection History</h2>
-        <div style="overflow-x: auto;">
-            <table id="historyTable">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Location/Room</th>
-                        <th>Serial #</th>
-                        <th>Clean</th>
-                        <th>Clear</th>
-                        <th>Green</th>
-                        <th>Notes</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+        <div class="toolbar-group">
+            <select id="globalLocationFilter" onchange="refreshUI()" style="width: auto; min-width: 190px;">
+                <option value="ALL">All Locations / Buildings</option>
+            </select>
+            <input type="text" id="inspectorName" placeholder="Default Inspector Name" style="width: 190px;" onchange="saveSettings()">
+        </div>
+        <div class="toolbar-group">
+            <button onclick="exportPDF()">Export PDF</button>
+            <button class="btn-ok" onclick="exportCSV()">Export CSV</button>
+            <button class="btn-secondary" onclick="exportJSON()">Backup JSON</button>
+            <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
+            <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Restore JSON</button>
         </div>
     </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('inspectTab', this)">1. Log Inspection</button>
+        <button class="tab-btn" onclick="switchTab('registerTab', this)">2. Extinguishers & Locations</button>
+        <button class="tab-btn" onclick="switchTab('historyTab', this)">3. Inspection History</button>
+        <button class="tab-btn" onclick="switchTab('tagsTab', this)">4. Print Asset Tags</button>
+    </div>
+
+    <!-- TAB 1: LOG INSPECTION -->
+    <div id="inspectTab" class="tab-panel">
+        <div class="card">
+            <div class="toolbar" style="margin-bottom: 12px;">
+                <h2 style="margin: 0;">Log Monthly Inspection</h2>
+                <button type="button" class="btn-ok btn-sm" onclick="markAllPass()">✓ Quick Pass All 3 Checks</button>
+            </div>
+            <form id="inspectionForm" class="grid-form">
+                <div class="full-width">
+                    <label for="extinguisherSelect">Select Extinguisher (Shows Monthly Status)</label>
+                    <select id="extinguisherSelect" required></select>
+                </div>
+                <div>
+                    <label for="date">Date Inspected</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div>
+                    <label for="inspBy">Inspected By</label>
+                    <input type="text" id="inspBy" placeholder="Inspector initials or name" required>
+                </div>
+
+                <label class="checkbox-card full-width" for="clean">
+                    <input type="checkbox" id="clean">
+                    <span><strong>Clean?</strong> — Cylinder intact, no corrosion/damage, legible label, hose & nozzle clear</span>
+                </label>
+                <label class="checkbox-card full-width" for="clear">
+                    <input type="checkbox" id="clear">
+                    <span><strong>Clear?</strong> — Unobstructed access, visible signage, tamper seal & pull pin intact</span>
+                </label>
+                <label class="checkbox-card full-width" for="green">
+                    <input type="checkbox" id="green">
+                    <span><strong>Green?</strong> — Pressure gauge needle is in the green operable range</span>
+                </label>
+
+                <div class="full-width">
+                    <label for="notes">Notes / Corrective Action (Recharge, swap, obstructed, etc.)</label>
+                    <textarea id="notes" rows="2" placeholder="Leave blank if no issues..."></textarea>
+                </div>
+
+                <button type="submit" class="full-width">Save Monthly Inspection</button>
+            </form>
+        </div>
+
+        <!-- Quick Status Checklist for Current Month -->
+        <div class="card">
+            <h3>Current Month Walkthrough Status</h3>
+            <div style="overflow-x: auto;">
+                <table id="walkthroughTable">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Location / Room</th>
+                            <th>Type</th>
+                            <th>Serial #</th>
+                            <th>Last Inspected</th>
+                            <th>Quick Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: REGISTER & MANAGE EXTINGUISHERS -->
+    <div id="registerTab" class="tab-panel hidden">
+        <div class="card">
+            <h2 id="extFormTitle">Register New Extinguisher</h2>
+            <p class="subtitle" style="margin-bottom: 14px;">Previously entered buildings, addresses, and models are saved automatically for quick selection.</p>
+            <form id="extinguisherForm" class="grid-form">
+                <input type="hidden" id="editExtId">
+                <div>
+                    <label for="loc">Location (Building / Site)</label>
+                    <input type="text" id="loc" list="savedLocations" placeholder="e.g., Main Warehouse" required onchange="autofillAddressFromLocation()">
+                    <datalist id="savedLocations"></datalist>
+                </div>
+                <div>
+                    <label for="room">Room / Specific Area</label>
+                    <input type="text" id="room" list="savedRooms" placeholder="e.g., North Exit Hallway" required>
+                    <datalist id="savedRooms"></datalist>
+                </div>
+                <div class="full-width">
+                    <label for="address">Street Address</label>
+                    <input type="text" id="address" list="savedAddresses" placeholder="e.g., 120 Industrial Pkwy" required>
+                    <datalist id="savedAddresses"></datalist>
+                </div>
+                <div>
+                    <label for="extType">Extinguisher Class / Agent</label>
+                    <select id="extType">
+                        <option value="ABC Dry Chemical">ABC Dry Chemical (Multi-Purpose)</option>
+                        <option value="CO2">CO2 (Carbon Dioxide)</option>
+                        <option value="Class K">Class K (Kitchen / Wet Chemical)</option>
+                        <option value="Water / APW">Water / Pressurized Water</option>
+                        <option value="Clean Agent / Halotron">Clean Agent / Halotron</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="serial">Serial Number</label>
+                    <input type="text" id="serial" placeholder="e.g., SN-849201" required>
+                </div>
+                <div>
+                    <label for="make">Make / Manufacturer</label>
+                    <input type="text" id="make" list="savedMakes" placeholder="e.g., Amerex, Kidde, Badger" required>
+                    <datalist id="savedMakes"></datalist>
+                </div>
+                <div>
+                    <label for="model">Model / Size</label>
+                    <input type="text" id="model" list="savedModels" placeholder="e.g., B402 (5 lb)" required>
+                    <datalist id="savedModels"></datalist>
+                </div>
+                <div>
+                    <label for="nextServiceDate">Next Annual / 6-Yr Service Due (Optional)</label>
+                    <input type="date" id="nextServiceDate">
+                </div>
+                <div style="display: flex; align-items: flex-end; gap: 8px;">
+                    <button type="submit" style="flex: 1;" id="saveExtBtn">Save Extinguisher</button>
+                    <button type="button" class="btn-secondary hidden" id="cancelEditBtn" onclick="resetExtForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Registered Extinguishers</h3>
+            <div style="overflow-x: auto;">
+                <table id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th>Location / Room</th>
+                            <th>Address</th>
+                            <th>Make / Model</th>
+                            <th>Class</th>
+                            <th>Serial #</th>
+                            <th>Service Due</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: INSPECTION HISTORY -->
+    <div id="historyTab" class="tab-panel hidden">
+        <div class="card">
+            <div class="toolbar">
+                <h2 style="margin: 0;">Inspection History Log</h2>
+                <input type="text" id="historySearch" placeholder="Search serial, room, notes..." style="width: 240px;" oninput="refreshUI()">
+            </div>
+            <div style="overflow-x: auto;">
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Location / Room</th>
+                            <th>Serial #</th>
+                            <th>Clean</th>
+                            <th>Clear</th>
+                            <th>Green</th>
+                            <th>Inspector</th>
+                            <th>Notes</th>
+                            <th>Del</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: PRINTABLE ASSET TAGS -->
+    <div id="tagsTab" class="tab-panel hidden">
+        <div class="card">
+            <div class="toolbar">
+                <div>
+                    <h2 style="margin: 0;">Printable QR Asset Labels</h2>
+                    <p class="subtitle">Print and affix to extinguishers or cabinets for quick ID verification.</p>
+                </div>
+                <button onclick="window.print()">🖨️ Print Labels</button>
+            </div>
+            <div id="printTagArea" class="tag-grid" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <footer style="text-align:center; color: var(--muted); font-size: 0.85rem; margin-top: 30px;">
+        <p>2026 FireExLog — Fire Extinguisher Inspector | Browser Auto-Saved</p>
+        <p>justindavis882.github.io/FireExLog/</p>
+    </footer>
 
     <script>
-        // State Management
-        let appData = JSON.parse(localStorage.getItem('fireApp')) || { extinguishers: [], inspections: [] };
+        // Persistent State
+        let appData = JSON.parse(localStorage.getItem('fireApp')) || {
+            extinguishers: [],
+            inspections: [],
+            settings: { inspectorName: '', lastLoc: '', lastAddress: '' }
+        };
+        if (!appData.settings) appData.settings = { inspectorName: '', lastLoc: '', lastAddress: '' };
 
         function saveData() {
             localStorage.setItem('fireApp', JSON.stringify(appData));
             refreshUI();
         }
 
-        // Extinguisher Logic
+        function saveSettings() {
+            const nameVal = document.getElementById('inspectorName').value.trim();
+            appData.settings.inspectorName = nameVal;
+            if (!document.getElementById('inspBy').value) {
+                document.getElementById('inspBy').value = nameVal;
+            }
+            saveData();
+        }
+
+        // Tab Navigation
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.remove('hidden');
+            btn.classList.add('active');
+            if (tabId === 'tagsTab') renderAssetTags();
+        }
+
+        // Quick Pass Helper
+        function markAllPass() {
+            document.getElementById('clean').checked = true;
+            document.getElementById('clear').checked = true;
+            document.getElementById('green').checked = true;
+        }
+
+        function jumpToInspect(extId) {
+            switchTab('inspectTab', document.querySelectorAll('.tab-btn')[0]);
+            document.getElementById('extinguisherSelect').value = extId;
+            document.getElementById('clean').focus();
+        }
+
+        // Autofill address when selecting a known building
+        function autofillAddressFromLocation() {
+            const typedLoc = document.getElementById('loc').value.trim().toLowerCase();
+            const match = appData.extinguishers.find(e => e.loc.toLowerCase() === typedLoc);
+            if (match && !document.getElementById('address').value) {
+                document.getElementById('address').value = match.address;
+            }
+        }
+
+        // Register / Edit Extinguisher
         document.getElementById('extinguisherForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const newExt = {
-                id: Date.now().toString(),
-                loc: document.getElementById('loc').value,
-                room: document.getElementById('room').value,
-                address: document.getElementById('address').value,
-                make: document.getElementById('make').value,
-                model: document.getElementById('model').value,
-                serial: document.getElementById('serial').value
+            const editId = document.getElementById('editExtId').value;
+            const extObj = {
+                id: editId || Date.now().toString(),
+                loc: document.getElementById('loc').value.trim(),
+                room: document.getElementById('room').value.trim(),
+                address: document.getElementById('address').value.trim(),
+                extType: document.getElementById('extType').value,
+                make: document.getElementById('make').value.trim(),
+                model: document.getElementById('model').value.trim(),
+                serial: document.getElementById('serial').value.trim(),
+                nextServiceDate: document.getElementById('nextServiceDate').value
             };
-            appData.extinguishers.push(newExt);
+
+            if (editId) {
+                const idx = appData.extinguishers.findIndex(x => x.id === editId);
+                if (idx !== -1) appData.extinguishers[idx] = extObj;
+            } else {
+                appData.extinguishers.push(extObj);
+            }
+
+            // Remember last location & address for fast batch entry
+            appData.settings.lastLoc = extObj.loc;
+            appData.settings.lastAddress = extObj.address;
+
             saveData();
-            this.reset();
-            alert('Extinguisher added successfully!');
+            resetExtForm();
         });
 
-        // Inspection Logic
+        function editExtinguisher(id) {
+            const ext = appData.extinguishers.find(e => e.id === id);
+            if (!ext) return;
+            document.getElementById('editExtId').value = ext.id;
+            document.getElementById('loc').value = ext.loc;
+            document.getElementById('room').value = ext.room;
+            document.getElementById('address').value = ext.address;
+            document.getElementById('extType').value = ext.extType || 'ABC Dry Chemical';
+            document.getElementById('make').value = ext.make;
+            document.getElementById('model').value = ext.model;
+            document.getElementById('serial').value = ext.serial;
+            document.getElementById('nextServiceDate').value = ext.nextServiceDate || '';
+
+            document.getElementById('extFormTitle').textContent = 'Edit Extinguisher';
+            document.getElementById('saveExtBtn').textContent = 'Update Extinguisher';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetExtForm() {
+            document.getElementById('extinguisherForm').reset();
+            document.getElementById('editExtId').value = '';
+            document.getElementById('extFormTitle').textContent = 'Register New Extinguisher';
+            document.getElementById('saveExtBtn').textContent = 'Save Extinguisher';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            // Pre-populate remembered building/address
+            if (appData.settings.lastLoc) document.getElementById('loc').value = appData.settings.lastLoc;
+            if (appData.settings.lastAddress) document.getElementById('address').value = appData.settings.lastAddress;
+        }
+
+        function deleteExtinguisher(id) {
+            if (!confirm('Delete this extinguisher? Its past inspection records will remain in history.')) return;
+            appData.extinguishers = appData.extinguishers.filter(e => e.id !== id);
+            saveData();
+        }
+
+        // Log Monthly Inspection
         document.getElementById('inspectionForm').addEventListener('submit', function(e) {
             e.preventDefault();
+            const inspName = document.getElementById('inspBy').value.trim();
+            if (inspName) appData.settings.inspectorName = inspName;
+
             const newInsp = {
                 id: Date.now().toString(),
                 extId: document.getElementById('extinguisherSelect').value,
                 date: document.getElementById('date').value,
+                inspBy: inspName || 'Inspector',
                 clean: document.getElementById('clean').checked ? 'Yes' : 'No',
                 clear: document.getElementById('clear').checked ? 'Yes' : 'No',
                 green: document.getElementById('green').checked ? 'Yes' : 'No',
-                notes: document.getElementById('notes').value
+                notes: document.getElementById('notes').value.trim()
             };
+
             appData.inspections.push(newInsp);
-            // Sort inspections newest first
             appData.inspections.sort((a, b) => new Date(b.date) - new Date(a.date));
             saveData();
+
             this.reset();
             document.getElementById('date').valueAsDate = new Date();
-            alert('Inspection logged successfully!');
+            document.getElementById('inspBy').value = appData.settings.inspectorName || '';
         });
 
-        // UI and Dashboard Refresh
+        function deleteInspection(id) {
+            if (!confirm('Remove this inspection entry?')) return;
+            appData.inspections = appData.inspections.filter(i => i.id !== id);
+            saveData();
+        }
+
+        // Helpers for Status & Filtering
+        function getCurrentYearMonth() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getLatestInspection(extId) {
+            const list = appData.inspections.filter(i => i.extId === extId);
+            if (!list.length) return null;
+            return list.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+        }
+
+        function populateDatalist(id, values) {
+            const dl = document.getElementById(id);
+            const unique = [...new Set(values.filter(Boolean))].sort();
+            dl.innerHTML = unique.map(v => `<option value="${v.replace(/"/g, '"')}">`).join('');
+        }
+
+        // Main UI Refresh
         function refreshUI() {
-            // Update Extinguisher Dropdown
+            const currentYM = getCurrentYearMonth();
+            const locFilterEl = document.getElementById('globalLocationFilter');
+            const selectedLoc = locFilterEl.value;
+
+            // Update Location Filter Dropdown
+            const locations = [...new Set(appData.extinguishers.map(e => e.loc).filter(Boolean))].sort();
+            locFilterEl.innerHTML = '<option value="ALL">All Locations / Buildings</option>' +
+                locations.map(l => `<option value="${l}" ${l === selectedLoc ? 'selected' : ''}>${l}</option>`).join('');
+
+            // Update Saved Datalists for Autocomplete
+            populateDatalist('savedLocations', appData.extinguishers.map(e => e.loc));
+            populateDatalist('savedRooms', appData.extinguishers.map(e => e.room));
+            populateDatalist('savedAddresses', appData.extinguishers.map(e => e.address));
+            populateDatalist('savedMakes', appData.extinguishers.map(e => e.make));
+            populateDatalist('savedModels', appData.extinguishers.map(e => e.model));
+
+            // Filter Extinguishers by Selected Building
+            const filteredExts = selectedLoc === 'ALL'
+                ? appData.extinguishers
+                : appData.extinguishers.filter(e => e.loc === selectedLoc);
+
+            // Populate Inspection Select Dropdown
             const select = document.getElementById('extinguisherSelect');
+            const prevSelect = select.value;
             select.innerHTML = '<option value="">-- Choose Extinguisher --</option>';
-            appData.extinguishers.forEach(ext => {
-                let opt = document.createElement('option');
+            filteredExts.forEach(ext => {
+                const latest = getLatestInspection(ext.id);
+                const isDoneThisMonth = latest && latest.date.startsWith(currentYM);
+                const isFailed = latest && (latest.clean === 'No' || latest.clear === 'No' || latest.green === 'No');
+                const tag = isFailed ? '[FAILED]' : (isDoneThisMonth ? '[DONE]' : '[DUE]');
+                const opt = document.createElement('option');
                 opt.value = ext.id;
-                opt.textContent = `${ext.loc} - ${ext.room} (SN: ${ext.serial})`;
+                opt.textContent = `${tag} ${ext.loc} — ${ext.room} (SN: ${ext.serial})`;
                 select.appendChild(opt);
             });
+            if (prevSelect) select.value = prevSelect;
 
-            // Update History Table
-            const tbody = document.querySelector('#historyTable tbody');
-            tbody.innerHTML = '';
+            // Walkthrough Status Table (Tab 1)
+            const wtBody = document.querySelector('#walkthroughTable tbody');
+            wtBody.innerHTML = '';
+            filteredExts.forEach(ext => {
+                const latest = getLatestInspection(ext.id);
+                const isDoneThisMonth = latest && latest.date.startsWith(currentYM);
+                const isFailed = latest && (latest.clean === 'No' || latest.clear === 'No' || latest.green === 'No');
+
+                let badge = '<span class="badge badge-due">Due This Month</span>';
+                if (isFailed) badge = '<span class="badge badge-fail">Action Needed</span>';
+                else if (isDoneThisMonth) badge = '<span class="badge badge-pass">Current</span>';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${badge}</td>
+                    <td><strong>${ext.loc}</strong><br><small>${ext.room}</small></td>
+                    <td>${ext.extType || 'ABC'}</td>
+                    <td>${ext.serial}</td>
+                    <td>${latest ? latest.date : 'Never'}</td>
+                    <td><button class="btn-sm" onclick="jumpToInspect('${ext.id}')">Inspect</button></td>
+                `;
+                wtBody.appendChild(tr);
+            });
+
+            // Inventory Table (Tab 2)
+            const invBody = document.querySelector('#inventoryTable tbody');
+            invBody.innerHTML = '';
+            filteredExts.forEach(ext => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${ext.loc}</strong><br>${ext.room}</td>
+                    <td>${ext.address}</td>
+                    <td>${ext.make} ${ext.model}</td>
+                    <td>${ext.extType || 'ABC'}</td>
+                    <td>${ext.serial}</td>
+                    <td>${ext.nextServiceDate || '-'}</td>
+                    <td>
+                        <button class="btn-sm btn-secondary" onclick="editExtinguisher('${ext.id}')">Edit</button>
+                        <button class="btn-sm" onclick="deleteExtinguisher('${ext.id}')">Del</button>
+                    </td>
+                `;
+                invBody.appendChild(tr);
+            });
+
+            // History Table (Tab 3)
+            const search = (document.getElementById('historySearch')?.value || '').toLowerCase();
+            const histBody = document.querySelector('#historyTable tbody');
+            histBody.innerHTML = '';
             appData.inspections.forEach(insp => {
                 const ext = appData.extinguishers.find(e => e.id === insp.extId) || {};
+                if (selectedLoc !== 'ALL' && ext.loc !== selectedLoc) return;
+
+                const rowText = `${insp.date} ${ext.loc} ${ext.room} ${ext.serial} ${insp.notes} ${insp.inspBy}`.toLowerCase();
+                if (search && !rowText.includes(search)) return;
+
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>${insp.date}</td>
-                    <td>${ext.loc || 'N/A'} - ${ext.room || 'N/A'}</td>
+                    <td>${ext.loc || 'Deleted'} - ${ext.room || ''}</td>
                     <td>${ext.serial || 'N/A'}</td>
                     <td>${insp.clean}</td>
                     <td>${insp.clear}</td>
                     <td>${insp.green}</td>
+                    <td>${insp.inspBy || '-'}</td>
                     <td>${insp.notes || '-'}</td>
+                    <td><button class="btn-sm btn-secondary" onclick="deleteInspection('${insp.id}')">×</button></td>
                 `;
-                tbody.appendChild(tr);
+                histBody.appendChild(tr);
             });
 
-            updateStats();
+            updateStats(filteredExts, currentYM);
         }
 
-        // Dashboard Stats Logic
-        function updateStats() {
-            // 1. Update Total Extinguishers
-            const total = appData.extinguishers.length;
-            document.getElementById('totalCount').textContent = total;
-
-            // 2. Calculate Non-Compliant (Alerts)
+        function updateStats(extList, currentYM) {
+            let current = 0;
+            let due = 0;
             let alerts = 0;
-            
-            appData.extinguishers.forEach(ext => {
-                // Find all inspections for this specific extinguisher
-                const extInspections = appData.inspections.filter(i => i.extId === ext.id);
-                
-                if (extInspections.length > 0) {
-                    // Sort to ensure we are only checking the absolute newest inspection
-                    const latest = extInspections.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-                    
-                    // If any criteria is a "No" on the latest inspection, it's non-compliant
-                    if (latest.clean === 'No' || latest.clear === 'No' || latest.green === 'No') {
-                        alerts++;
-                    }
-                }
+
+            extList.forEach(ext => {
+                const latest = getLatestInspection(ext.id);
+                const isFailed = latest && (latest.clean === 'No' || latest.clear === 'No' || latest.green === 'No');
+                const isDoneThisMonth = latest && latest.date.startsWith(currentYM);
+
+                if (isFailed) alerts++;
+                if (isDoneThisMonth && !isFailed) current++;
+                else if (!isDoneThisMonth) due++;
             });
 
+            document.getElementById('totalCount').textContent = extList.length;
+            document.getElementById('currentCount').textContent = current;
+            document.getElementById('dueCount').textContent = due;
             document.getElementById('alertCount').textContent = alerts;
         }
 
-        // Setup Date Default and Initial Render
-        document.getElementById('date').valueAsDate = new Date();
-        refreshUI();
+        // Generate Printable QR Tags (Tab 4)
+        function renderAssetTags() {
+            const container = document.getElementById('printTagArea');
+            const selectedLoc = document.getElementById('globalLocationFilter').value;
+            const list = selectedLoc === 'ALL'
+                ? appData.extinguishers
+                : appData.extinguishers.filter(e => e.loc === selectedLoc);
 
-        // Data Export/Import with formatted JSON
+            container.innerHTML = '';
+            list.forEach((ext, idx) => {
+                const card = document.createElement('div');
+                card.className = 'asset-tag';
+                const qrId = `qr_${idx}`;
+                card.innerHTML = `
+                    <div id="${qrId}"></div>
+                    <div class="asset-tag-info">
+                        <strong>${ext.loc}</strong>
+                        <div>Room: ${ext.room}</div>
+                        <div>SN: <b>${ext.serial}</b></div>
+                        <div>${ext.make} ${ext.model} (${ext.extType || 'ABC'})</div>
+                    </div>
+                `;
+                container.appendChild(card);
+                new QRCode(document.getElementById(qrId), {
+                    text: `FIREEX|${ext.serial}|${ext.loc}|${ext.room}`,
+                    width: 68,
+                    height: 68
+                });
+            });
+        }
+
+        // Exports: JSON, CSV, and Fixed PDF
         function exportJSON() {
-            // Formats JSON with tabs so it remains easily readable and editable
-            const formattedJSON = JSON.stringify(appData, null, '\t'); 
+            const formattedJSON = JSON.stringify(appData, null, '\t');
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(formattedJSON);
-            
-            const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
-            downloadAnchorNode.setAttribute("download", "extinguisher_backup_" + new Date().toISOString().split('T')[0] + ".json");
-            document.body.appendChild(downloadAnchorNode);
-            downloadAnchorNode.click();
-            downloadAnchorNode.remove();
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.download = "fireexlog_backup_" + new Date().toISOString().split('T')[0] + ".json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
         }
 
         function importJSON(event) {
@@ -252,83 +778,117 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const importedData = JSON.parse(e.target.result);
-                    if (importedData.extinguishers && importedData.inspections) {
-                        appData = importedData;
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.extinguishers && imported.inspections) {
+                        appData = {
+                            settings: { inspectorName: '', lastLoc: '', lastAddress: '' },
+                            ...imported
+                        };
                         saveData();
-                        alert('Data imported successfully!');
+                        alert('Backup restored successfully!');
                     } else {
                         alert('Invalid JSON structure.');
                     }
                 } catch (err) {
-                    alert('Error parsing JSON.');
+                    alert('Error parsing JSON file.');
                 }
             };
             reader.readAsText(file);
         }
 
-        // PDF Generation via jsPDF
-        // PDF Generation via jsPDF
+        function exportCSV() {
+            const headers = ['Date', 'Location', 'Room', 'Address', 'Serial', 'Type', 'Clean', 'Clear', 'Green', 'Inspector', 'Notes'];
+            const rows = appData.inspections.map(insp => {
+                const ext = appData.extinguishers.find(e => e.id === insp.extId) || {};
+                return [
+                    insp.date, ext.loc || '', ext.room || '', ext.address || '',
+                    ext.serial || '', ext.extType || '', insp.clean, insp.clear,
+                    insp.green, insp.inspBy || '', insp.notes || ''
+                ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+            });
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = "fireexlog_inspections_" + new Date().toISOString().split('T')[0] + ".csv";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
         function exportPDF() {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
-            
+            const selectedLoc = document.getElementById('globalLocationFilter').value;
+
             doc.setFontSize(18);
-            doc.text("Fire Extinguisher Inspection History", 14, 20);
-            
-            const tableData = appData.inspections.map(insp => {
+            doc.text("Fire Extinguisher Inspection History", 14, 18);
+            doc.setFontSize(10);
+            doc.text(`Site Filter: ${selectedLoc} | Generated: ${new Date().toLocaleDateString()}`, 14, 25);
+
+            const filteredInspections = appData.inspections.filter(insp => {
+                if (selectedLoc === 'ALL') return true;
+                const ext = appData.extinguishers.find(e => e.id === insp.extId);
+                return ext && ext.loc === selectedLoc;
+            });
+
+            const tableData = filteredInspections.map(insp => {
                 const ext = appData.extinguishers.find(e => e.id === insp.extId) || {};
                 return [
                     insp.date,
-                    `${ext.loc || 'N/A'}\n${ext.room || 'N/A'}`,
+                    `${ext.loc || 'N/A'}\n${ext.room || ''}`,
                     ext.serial || 'N/A',
                     insp.clean,
                     insp.clear,
                     insp.green,
+                    insp.inspBy || '-',
                     insp.notes || ''
                 ];
             });
 
             doc.autoTable({
                 startY: 30,
-                head: [['Date', 'Loc/Room', 'Serial', 'Clean', 'Clear', 'Green', 'Notes']],
+                head: [['Date', 'Loc/Room', 'Serial', 'Clean', 'Clear', 'Green', 'By', 'Notes']],
                 body: tableData,
-                styles: { fontSize: 9, cellPadding: 2 },
+                styles: { fontSize: 8.5, cellPadding: 2 },
                 headStyles: { fillColor: [211, 47, 47] },
                 didDrawPage: function (data) {
-                    // This adds the page number to the bottom of every page
                     const pageNumber = doc.internal.getNumberOfPages();
                     const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
-                    doc.setFontSize(10);
+                    doc.setFontSize(9);
                     doc.text("Page " + pageNumber, data.settings.margin.left, pageHeight - 10);
                 }
             });
 
-            // Calculate where the table ended so we can place the signature block
-            let finalY = doc.lastAutoTable.finalY; 
+            let finalY = doc.lastAutoTable.finalY;
             const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
 
-            // If the table ends too close to the bottom, add a new page for the signature
-            if (finalY + 40 > pageHeight) {
+            if (finalY + 55 > pageHeight) {
                 doc.addPage();
-                finalY = 20; // Reset Y to the top of the new page
+                finalY = 20;
             } else {
-                finalY += 20; // Add some padding below the table
+                finalY += 15;
             }
 
-            // Draw the signature and date lines
-            doc.setFontSize(12);
+            const savedInspector = appData.settings.inspectorName || "____________________________";
+            doc.setFontSize(11);
             doc.text("Inspector Signature: __________________________", 14, finalY + 10);
-            doc.text("Inspector Printed: ____________________________", 14, finalY + 20);
-            doc.text("Date: __ / __ / ____", 14, finalY + 30);
-            doc.text("Fire Extingusher Inspector", 14, finalY + 50);
-            doc.text("justindavis882.github.io/FireExLog/", 14, finalY + 60`);
+            doc.text(`Inspector Printed: ${savedInspector}`, 14, finalY + 20);
+            doc.text(`Date: ${new Date().toLocaleDateString()}`, 14, finalY + 30);
+            doc.setFontSize(9);
+            doc.text("FireExLog — Fire Extinguisher Inspector | justindavis882.github.io/FireExLog/", 14, finalY + 45);
+
             doc.save("extinguisher_report_" + new Date().toISOString().split('T')[0] + ".pdf");
         }
+
+        // Initial Load
+        document.getElementById('date').valueAsDate = new Date();
+        if (appData.settings.inspectorName) {
+            document.getElementById('inspectorName').value = appData.settings.inspectorName;
+            document.getElementById('inspBy').value = appData.settings.inspectorName;
+        }
+        resetExtForm();
+        refreshUI();
     </script>
 </body>
-<footer>
-    <p style="text-align:center;">2026 Fire Extingusher Inspector</p>
-    <p style="text-align:center;">justindavis882.github.io/FireExLog/</p>
-</footer>
 </html>
